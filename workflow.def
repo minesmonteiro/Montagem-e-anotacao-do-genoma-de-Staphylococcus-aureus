@@ -1,0 +1,11 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends ca-certificates curl bzip2 make
+    rm -rf /var/lib/apt/lists/*
+
+%runscript
+    exec ./go.sh "$@"
