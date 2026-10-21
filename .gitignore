@@ -1,0 +1,12 @@
+# Dados e resultados gerados pelo pipeline
+data/
+results/
+
+# Ficheiros de sequenciacao (nunca no git!)
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+
+# Container construido
+*.sif
