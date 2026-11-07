@@ -1,6 +1,7 @@
 .DELETE_ON_ERROR:
 
-all: data/SRR13745244_1.fastq.gz data/SRR13745244_2.fastq.gz
+all: results/qc/illumina/SRR13745244_1_clean_fastqc.html \
+     results/qc/illumina/SRR13745244_2_clean_fastqc.html
 
 data/SRR13745244_1.fastq.gz:
 	mkdir -p data
@@ -9,3 +10,18 @@ data/SRR13745244_1.fastq.gz:
 data/SRR13745244_2.fastq.gz:
 	mkdir -p data
 	curl -f -o data/SRR13745244_2.fastq.gz 'https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_2.fastq.gz'
+
+data/SRR13745244_1_clean.fastq.gz data/SRR13745244_2_clean.fastq.gz &: \
+    data/SRR13745244_1.fastq.gz data/SRR13745244_2.fastq.gz
+	mkdir -p results/qc/illumina
+	fastp --in1 data/SRR13745244_1.fastq.gz \
+	    --in2 data/SRR13745244_2.fastq.gz \
+	    --out1 data/SRR13745244_1_clean.fastq.gz \
+	    --out2 data/SRR13745244_2_clean.fastq.gz \
+	    --detect_adapter_for_pe --cut_tail \
+	    --html results/qc/illumina/fastp.html \
+	    --json results/qc/illumina/fastp.json
+
+results/qc/illumina/%_fastqc.html: data/%.fastq.gz
+	mkdir -p results/qc/illumina
+	fastqc -o results/qc/illumina "$<"
