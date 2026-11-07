@@ -1,7 +1,8 @@
 .DELETE_ON_ERROR:
 
 all: results/qc/illumina/SRR13745244_1_clean_fastqc.html \
-     results/qc/illumina/SRR13745244_2_clean_fastqc.html
+     results/qc/illumina/SRR13745244_2_clean_fastqc.html \
+     results/qc/illumina/multiqc_report.html
 
 data/SRR13745244_1.fastq.gz:
 	mkdir -p data
@@ -24,7 +25,8 @@ data/SRR13745244_1_clean.fastq.gz data/SRR13745244_2_clean.fastq.gz &: \
 	    --html results/qc/illumina/fastp.html \
 	    --json results/qc/illumina/fastp.json
 
-results/qc/illumina/%_fastqc.html: data/%.fastq.gz
+results/qc/illumina/%_fastqc.html results/qc/illumina/%_fastqc.zip &: \
+    data/%.fastq.gz
 	mkdir -p results/qc/illumina
 	fastqc -o results/qc/illumina "$<"
 
@@ -36,4 +38,14 @@ results/qc/illumina/raw_validation.ok: \
 	touch "$@"
 
 results/qc/illumina/SRR13745244_1_fastqc.html \
-results/qc/illumina/SRR13745244_2_fastqc.html: | results/qc/illumina/raw_validation.ok
+results/qc/illumina/SRR13745244_1_fastqc.zip \
+results/qc/illumina/SRR13745244_2_fastqc.html \
+results/qc/illumina/SRR13745244_2_fastqc.zip: | results/qc/illumina/raw_validation.ok
+
+results/qc/illumina/multiqc_report.html: \
+    workflow.def \
+    results/qc/illumina/SRR13745244_1_fastqc.zip \
+    results/qc/illumina/SRR13745244_2_fastqc.zip \
+    results/qc/illumina/SRR13745244_1_clean_fastqc.zip \
+    results/qc/illumina/SRR13745244_2_clean_fastqc.zip
+	/opt/multiqc/bin/multiqc -f -m fastqc -o results/qc/illumina results/qc/illumina
