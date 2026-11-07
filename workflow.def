@@ -6,6 +6,13 @@ From: ubuntu:22.04
     apt-get update
     apt-get install -y --no-install-recommends ca-certificates curl bzip2 make fastqc=0.11.9+dfsg-5 fastp=0.20.1+dfsg-1
     rm -rf /var/lib/apt/lists/*
+    curl -fL -o /usr/local/bin/micromamba \
+        https://github.com/mamba-org/micromamba-releases/releases/download/2.9.0-0/micromamba-linux-64
+    chmod +x /usr/local/bin/micromamba
+
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/fastq-utils -c conda-forge -c bioconda \
+        --strict-channel-priority fastq_utils=0.25.3
 
 %runscript
     exec ./go.sh "$@"

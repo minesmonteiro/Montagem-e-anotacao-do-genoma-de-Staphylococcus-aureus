@@ -12,7 +12,9 @@ data/SRR13745244_2.fastq.gz:
 	curl -f -o data/SRR13745244_2.fastq.gz 'https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_2.fastq.gz'
 
 data/SRR13745244_1_clean.fastq.gz data/SRR13745244_2_clean.fastq.gz &: \
-    data/SRR13745244_1.fastq.gz data/SRR13745244_2.fastq.gz
+    data/SRR13745244_1.fastq.gz data/SRR13745244_2.fastq.gz | \
+    results/qc/illumina/SRR13745244_1_fastqc.html \
+    results/qc/illumina/SRR13745244_2_fastqc.html
 	mkdir -p results/qc/illumina
 	fastp --in1 data/SRR13745244_1.fastq.gz \
 	    --in2 data/SRR13745244_2.fastq.gz \
@@ -25,3 +27,13 @@ data/SRR13745244_1_clean.fastq.gz data/SRR13745244_2_clean.fastq.gz &: \
 results/qc/illumina/%_fastqc.html: data/%.fastq.gz
 	mkdir -p results/qc/illumina
 	fastqc -o results/qc/illumina "$<"
+
+results/qc/illumina/raw_validation.ok: \
+    data/SRR13745244_1.fastq.gz data/SRR13745244_2.fastq.gz
+	mkdir -p results/qc/illumina
+	gzip -t $^
+	/opt/fastq-utils/bin/fastq_info $^
+	touch "$@"
+
+results/qc/illumina/SRR13745244_1_fastqc.html \
+results/qc/illumina/SRR13745244_2_fastqc.html: | results/qc/illumina/raw_validation.ok
