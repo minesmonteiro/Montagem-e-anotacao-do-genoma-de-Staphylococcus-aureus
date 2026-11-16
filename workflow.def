@@ -20,5 +20,13 @@ From: ubuntu:22.04
         -p /opt/multiqc -c conda-forge -c bioconda \
         --strict-channel-priority multiqc=1.35
 
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/spades -c conda-forge -c bioconda \
+        --strict-channel-priority python=3.10 spades=3.15.5
+
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/quast -c conda-forge -c bioconda \
+        --strict-channel-priority quast=5.2.0
+
 %runscript
     exec ./go.sh "$@"

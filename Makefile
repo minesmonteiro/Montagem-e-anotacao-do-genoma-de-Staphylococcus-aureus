@@ -49,3 +49,14 @@ results/qc/illumina/multiqc_report.html: \
     results/qc/illumina/SRR13745244_1_clean_fastqc.zip \
     results/qc/illumina/SRR13745244_2_clean_fastqc.zip
 	/opt/multiqc/bin/multiqc -f -m fastqc -o results/qc/illumina results/qc/illumina
+
+results/assembly/illumina/contigs.fasta: \
+    data/SRR13745244_1_clean.fastq.gz \
+    data/SRR13745244_2_clean.fastq.gz | \
+    results/qc/illumina/multiqc_report.html
+	micromamba run -p /opt/spades spades.py --isolate \
+	    -1 data/SRR13745244_1_clean.fastq.gz \
+	    -2 data/SRR13745244_2_clean.fastq.gz \
+	    -t 2 -m 4 \
+	    -o results/assembly/illumina
+all: results/assembly/illumina/contigs.fasta
