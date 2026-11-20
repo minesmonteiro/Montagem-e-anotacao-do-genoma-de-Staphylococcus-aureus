@@ -2,7 +2,9 @@ Bootstrap: docker
 From: ubuntu:22.04
 
 %post
+    set -eu
     export DEBIAN_FRONTEND=noninteractive
+    export MAMBA_NO_LOW_SPEED_LIMIT=1
     apt-get update
         apt-get install -y --no-install-recommends \
         ca-certificates curl bzip2 make \
@@ -26,7 +28,76 @@ From: ubuntu:22.04
 
     MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
         -p /opt/quast -c conda-forge -c bioconda \
-        --strict-channel-priority quast=5.2.0
+        --strict-channel-priority python=3.10 quast=5.2.0
+
+    # Completude das montagens
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/busco -c conda-forge -c bioconda \
+        --strict-channel-priority python=3.10 busco=5.8.2
+
+    # Anotacao dos genomas
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/prokka -c conda-forge -c bioconda \
+        --strict-channel-priority prokka=1.15.6
+
+    # Evitar indexar duas copias da mesma base HAMAP
+    if [ -f /opt/prokka/db/hmm/HAMAP.hmm ] && \
+       [ -f /opt/prokka/db/hmm/HAMAP.hmm.gz ]; then
+        rm /opt/prokka/db/hmm/HAMAP.hmm.gz
+    fi
+
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba run \
+        -p /opt/prokka prokka --setupdb
+
+    # Alinhamentos e investigacao de sequencias
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/alignment -c conda-forge -c bioconda \
+        --strict-channel-priority \
+        minimap2=2.28 samtools=1.21 blast=2.16.0
+
+    # Qualidade, filtragem e montagem dos long reads
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/nanopore -c conda-forge -c bioconda \
+        --strict-channel-priority python=3.10 \
+        nanoplot=1.48.0 filtlong=0.2.1 flye=2.9.6
+
+    # Geracao do relatorio PDF
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/report -c conda-forge \
+        --strict-channel-priority python=3.10 reportlab=4.2.5
+    
+
+    # Polimento da montagem Flye com reads Illumina
+    MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y \
+        -p /opt/polishing -c conda-forge -c bioconda \
+        --strict-channel-priority \
+        bwa-mem2=2.2.1 samtools=1.21 pilon=1.24 openjdk=11
 
 %runscript
     exec ./go.sh "$@"
+%test
+    set -eu
+    test_dir=$(mktemp -d /tmp/seq-tests.XXXXXX)
+    cd "$test_dir"
+    /opt/quast/bin/quast.py --version
+
+    PATH="/opt/busco/bin:$PATH" \
+        /opt/busco/bin/busco --version
+
+    PATH="/opt/prokka/bin:$PATH" \
+        /opt/prokka/bin/prokka --version
+
+    PATH="/opt/nanopore/bin:$PATH" \
+        /opt/nanopore/bin/flye --version
+
+    /opt/report/bin/python -c \
+        "import reportlab; print(reportlab.Version)"
+
+    PATH="/opt/polishing/bin:$PATH" \
+        /opt/polishing/bin/bwa-mem2 version
+
+    PATH="/opt/polishing/bin:$PATH" \
+        /opt/polishing/bin/samtools --version
+
+    PATH="/opt/polishing/bin:$PATH" \
+        /opt/polishing/bin/pilon --version
