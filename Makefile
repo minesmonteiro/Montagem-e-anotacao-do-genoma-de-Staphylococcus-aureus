@@ -81,3 +81,12 @@ results/assembly/illumina/contigs.fasta: \
 	    -2 data/SRR13745244_2_clean.fastq.gz \
 	    -t 2 -m 4 \
 	    -o results/assembly/illumina
+
+results/evaluation/illumina/quast/report.tsv: results/assembly/illumina/contigs.fasta
+	/opt/quast/bin/quast.py "$<" \
+	    --threads 2 \
+	    --min-contig 0 \
+	    --labels Illumina \
+	    --output-dir results/evaluation/illumina/quast
+
+all: results/evaluation/illumina/quast/report.tsv
