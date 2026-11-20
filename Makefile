@@ -90,3 +90,27 @@ results/evaluation/illumina/quast/report.tsv: results/assembly/illumina/contigs.
 	    --output-dir results/evaluation/illumina/quast
 
 all: results/evaluation/illumina/quast/report.tsv
+
+data/busco/bacillales_odb10/dataset.cfg:
+	mkdir -p data/busco
+	curl -fL --retry 3 \
+	    -o data/busco/bacillales_odb10.tar.gz.tmp \
+	    'https://busco-data.ezlab.org/v5/data/lineages/bacillales_odb10.2024-01-08.tar.gz'
+	tar -xzf data/busco/bacillales_odb10.tar.gz.tmp -C data/busco
+	rm data/busco/bacillales_odb10.tar.gz.tmp
+
+results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt: \
+    results/assembly/illumina/contigs.fasta \
+    data/busco/bacillales_odb10/dataset.cfg
+	mkdir -p results/evaluation/illumina
+	PATH="/opt/busco/bin:$$PATH" /opt/busco/bin/busco \
+	    --in results/assembly/illumina/contigs.fasta \
+	    --out busco \
+	    --out_path results/evaluation/illumina \
+	    --mode genome \
+	    --lineage_dataset data/busco/bacillales_odb10 \
+	    --cpu 2 \
+	    --offline \
+	    --force
+
+all: results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt
