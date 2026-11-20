@@ -114,3 +114,31 @@ results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.
 	    --force
 
 all: results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt
+results/annotation/illumina/illumina.gff \
+results/annotation/illumina/illumina.faa \
+results/annotation/illumina/illumina.txt &: \
+    results/assembly/illumina/contigs.fasta
+	mkdir -p results/annotation
+	PATH="/opt/prokka/bin:$$PATH" /opt/prokka/bin/prokka \
+	    --outdir results/annotation/illumina \
+	    --prefix illumina \
+	    --locustag ILLUMINA \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus 2 \
+	    --force \
+	    "$<"
+
+results/evaluation/illumina/resumo.tsv: \
+    results/evaluation/illumina/quast/report.tsv \
+    results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/illumina/illumina.gff \
+    scripts/resumo_illumina.py
+	/opt/report/bin/python scripts/resumo_illumina.py
+
+.PHONY: avaliar-illumina
+
+avaliar-illumina: results/evaluation/illumina/resumo.tsv
+
+all: results/evaluation/illumina/resumo.tsv
