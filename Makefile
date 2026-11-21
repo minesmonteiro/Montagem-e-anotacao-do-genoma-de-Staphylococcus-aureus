@@ -3,12 +3,36 @@
 
 include config/illumina_fastp.mk
 
-.PHONY: all qc
+.PHONY: all qc avaliar-illumina comparar-illumina \
+        qc-nanopore filtrar-nanopore montar-nanopore
 
 all: results/qc/illumina/multiqc_report.html \
-     results/assembly/illumina/contigs.fasta
+     results/evaluation/illumina/resumo.tsv \
+     results/evaluation/illumina/quast_reference/report.tsv \
+     results/evaluation/illumina/quast_reference/report.html \
+     results/qc/nanopore/raw/NanoStats.txt \
+     results/qc/nanopore/raw/NanoPlot-report.html \
+     results/qc/nanopore/filtered/NanoStats.txt \
+     results/qc/nanopore/filtered/NanoPlot-report.html \
+     results/assembly/nanopore/assembly.fasta
 
 qc: results/qc/illumina/multiqc_report.html
+
+avaliar-illumina: results/evaluation/illumina/resumo.tsv
+
+comparar-illumina: results/evaluation/illumina/quast_reference/report.tsv \
+                  results/evaluation/illumina/quast_reference/report.html
+
+qc-nanopore: results/qc/nanopore/raw/NanoStats.txt \
+             results/qc/nanopore/raw/NanoPlot-report.html
+
+filtrar-nanopore: results/qc/nanopore/filtered/NanoStats.txt \
+                  results/qc/nanopore/filtered/NanoPlot-report.html
+
+montar-nanopore: results/assembly/nanopore/assembly.fasta
+
+
+# Download dos reads Illumina
 
 data/SRR13745244_1.fastq.gz:
 	mkdir -p data
@@ -22,6 +46,9 @@ data/SRR13745244_2.fastq.gz:
 	    'https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/044/SRR13745244/SRR13745244_2.fastq.gz'
 	mv "$@.tmp" "$@"
 
+
+# Validacao dos reads Illumina
+
 results/qc/illumina/raw_validation.ok: \
     data/SRR13745244_1.fastq.gz \
     data/SRR13745244_2.fastq.gz
@@ -30,8 +57,11 @@ results/qc/illumina/raw_validation.ok: \
 	/opt/fastq-utils/bin/fastq_info $^
 	touch "$@"
 
-results/qc/illumina/%_fastqc.html results/qc/illumina/%_fastqc.zip &: \
-    data/%.fastq.gz
+
+# FastQC dos reads Illumina brutos e limpos
+
+results/qc/illumina/%_fastqc.html \
+results/qc/illumina/%_fastqc.zip &: data/%.fastq.gz
 	mkdir -p results/qc/illumina
 	fastqc -o results/qc/illumina "$<"
 
@@ -40,6 +70,9 @@ results/qc/illumina/SRR13745244_1_fastqc.zip \
 results/qc/illumina/SRR13745244_2_fastqc.html \
 results/qc/illumina/SRR13745244_2_fastqc.zip: | \
     results/qc/illumina/raw_validation.ok
+
+
+# Filtragem dos reads Illumina
 
 data/SRR13745244_1_clean.fastq.gz \
 data/SRR13745244_2_clean.fastq.gz \
@@ -63,6 +96,9 @@ results/qc/illumina/fastp.json &: \
 	    --html results/qc/illumina/fastp.html \
 	    --json results/qc/illumina/fastp.json
 
+
+# Relatorio MultiQC Illumina
+
 results/qc/illumina/multiqc_report.html: \
     workflow.def \
     results/qc/illumina/SRR13745244_1_fastqc.zip \
@@ -71,6 +107,9 @@ results/qc/illumina/multiqc_report.html: \
     results/qc/illumina/SRR13745244_2_clean_fastqc.zip
 	/opt/multiqc/bin/multiqc -f -m fastqc \
 	    -o results/qc/illumina results/qc/illumina
+
+
+# Montagem Illumina com SPAdes
 
 results/assembly/illumina/contigs.fasta: \
     data/SRR13745244_1_clean.fastq.gz \
@@ -82,14 +121,19 @@ results/assembly/illumina/contigs.fasta: \
 	    -t 2 -m 4 \
 	    -o results/assembly/illumina
 
-results/evaluation/illumina/quast/report.tsv: results/assembly/illumina/contigs.fasta
+
+# QUAST Illumina sem referencia
+
+results/evaluation/illumina/quast/report.tsv: \
+    results/assembly/illumina/contigs.fasta
 	/opt/quast/bin/quast.py "$<" \
 	    --threads 2 \
 	    --min-contig 0 \
 	    --labels Illumina \
 	    --output-dir results/evaluation/illumina/quast
 
-all: results/evaluation/illumina/quast/report.tsv
+
+# Base de dados BUSCO
 
 data/busco/bacillales_odb10/dataset.cfg:
 	mkdir -p data/busco
@@ -98,6 +142,9 @@ data/busco/bacillales_odb10/dataset.cfg:
 	    'https://busco-data.ezlab.org/v5/data/lineages/bacillales_odb10.2024-01-08.tar.gz'
 	tar -xzf data/busco/bacillales_odb10.tar.gz.tmp -C data/busco
 	rm data/busco/bacillales_odb10.tar.gz.tmp
+
+
+# BUSCO Illumina
 
 results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt: \
     results/assembly/illumina/contigs.fasta \
@@ -113,7 +160,9 @@ results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.
 	    --offline \
 	    --force
 
-all: results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt
+
+# Anotacao Illumina com Prokka
+
 results/annotation/illumina/illumina.gff \
 results/annotation/illumina/illumina.faa \
 results/annotation/illumina/illumina.txt &: \
@@ -130,6 +179,9 @@ results/annotation/illumina/illumina.txt &: \
 	    --force \
 	    "$<"
 
+
+# Tabela de resultados Illumina
+
 results/evaluation/illumina/resumo.tsv: \
     results/evaluation/illumina/quast/report.tsv \
     results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt \
@@ -137,8 +189,96 @@ results/evaluation/illumina/resumo.tsv: \
     scripts/resumo_illumina.py
 	/opt/report/bin/python scripts/resumo_illumina.py
 
-.PHONY: avaliar-illumina
 
-avaliar-illumina: results/evaluation/illumina/resumo.tsv
+# Download da referencia
 
-all: results/evaluation/illumina/resumo.tsv
+data/reference/GCA_018093205.1.zip:
+	mkdir -p data/reference
+	curl -fL --retry 3 -o "$@.tmp" \
+	    'https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/GCA_018093205.1/download?include_annotation_type=GENOME_FASTA'
+	mv "$@.tmp" "$@"
+
+data/reference/GCA_018093205.1.fasta: \
+    data/reference/GCA_018093205.1.zip
+	/opt/report/bin/python -c \
+	    'import sys, zipfile; from pathlib import Path; z=zipfile.ZipFile(sys.argv[1]); names=[n for n in z.namelist() if n.startswith("ncbi_dataset/data/GCA_018093205.1/") and n.endswith("_genomic.fna")]; assert len(names)==1, f"Esperado um FASTA da referencia; encontrados: {names}"; data=z.read(names[0]); assert data.startswith(b">"), "FASTA invalido"; Path(sys.argv[2]).write_bytes(data)' \
+	    "$<" "$@.tmp"
+	mv "$@.tmp" "$@"
+
+
+# QUAST Illumina com referencia
+
+results/evaluation/illumina/quast_reference/report.tsv \
+results/evaluation/illumina/quast_reference/report.html &: \
+    results/assembly/illumina/contigs.fasta \
+    data/reference/GCA_018093205.1.fasta
+	mkdir -p results/evaluation/illumina/quast_reference
+	PATH="/opt/quast/bin:$$PATH" /opt/quast/bin/quast.py \
+	    results/assembly/illumina/contigs.fasta \
+	    --reference data/reference/GCA_018093205.1.fasta \
+	    --threads 2 \
+	    --min-contig 0 \
+	    --labels Illumina \
+	    --output-dir results/evaluation/illumina/quast_reference
+
+
+# Download dos reads Nanopore
+
+data/SRR13745250_1.fastq.gz:
+	mkdir -p data
+	curl -fL --retry 3 -o "$@.tmp" \
+	    'https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR137/050/SRR13745250/SRR13745250_1.fastq.gz'
+	gzip -t "$@.tmp"
+	mv "$@.tmp" "$@"
+
+
+# NanoPlot dos reads Nanopore brutos
+
+results/qc/nanopore/raw/NanoStats.txt \
+results/qc/nanopore/raw/NanoPlot-report.html &: \
+    data/SRR13745250_1.fastq.gz
+	mkdir -p results/qc/nanopore/raw
+	PATH="/opt/nanopore/bin:$$PATH" /opt/nanopore/bin/NanoPlot \
+	    --fastq "$<" \
+	    --threads 2 \
+	    --loglength \
+	    --no_static \
+	    --outdir results/qc/nanopore/raw
+
+
+# Filtragem Nanopore: comprimento minimo de 1000 bp
+
+data/SRR13745250_min1000.fastq.gz: data/SRR13745250_1.fastq.gz
+	PATH="/opt/nanopore/bin:$$PATH" /opt/nanopore/bin/filtlong \
+	    --min_length 1000 "$<" > "$@.fastq.tmp"
+	gzip -c "$@.fastq.tmp" > "$@.tmp"
+	gzip -t "$@.tmp"
+	mv "$@.tmp" "$@"
+	rm "$@.fastq.tmp"
+
+
+# NanoPlot dos reads Nanopore filtrados
+
+results/qc/nanopore/filtered/NanoStats.txt \
+results/qc/nanopore/filtered/NanoPlot-report.html &: \
+    data/SRR13745250_min1000.fastq.gz
+	mkdir -p results/qc/nanopore/filtered
+	PATH="/opt/nanopore/bin:$$PATH" /opt/nanopore/bin/NanoPlot \
+	    --fastq "$<" \
+	    --threads 2 \
+	    --loglength \
+	    --no_static \
+	    --outdir results/qc/nanopore/filtered
+
+
+# Montagem Nanopore com Flye
+
+results/assembly/nanopore/assembly.fasta: \
+    data/SRR13745250_min1000.fastq.gz | \
+    results/qc/nanopore/filtered/NanoStats.txt
+	mkdir -p results/assembly
+	PATH="/opt/nanopore/bin:$$PATH" /opt/nanopore/bin/flye \
+	    --nano-raw "$<" \
+	    --out-dir results/assembly/nanopore \
+	    --genome-size 2.7m \
+	    --threads 2
