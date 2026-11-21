@@ -409,3 +409,72 @@ results/assembly/nanopore_pilon/polished.fasta: \
 polir-nanopore: results/assembly/nanopore_pilon/polished.fasta
 
 all: results/assembly/nanopore_pilon/polished.fasta
+
+# QUAST da montagem polida
+
+results/evaluation/nanopore_pilon/quast_reference/report.tsv \
+results/evaluation/nanopore_pilon/quast_reference/report.html &: \
+    results/assembly/nanopore_pilon/polished.fasta \
+    data/reference/GCA_018093205.1.fasta
+	mkdir -p results/evaluation/nanopore_pilon/quast_reference
+	PATH="/opt/quast/bin:$$PATH" /opt/quast/bin/quast.py \
+	    results/assembly/nanopore_pilon/polished.fasta \
+	    --reference data/reference/GCA_018093205.1.fasta \
+	    --threads 2 \
+	    --min-contig 0 \
+	    --labels Nanopore-polished \
+	    --output-dir results/evaluation/nanopore_pilon/quast_reference
+
+
+# BUSCO da montagem polida
+
+results/evaluation/nanopore_pilon/busco/short_summary.specific.bacillales_odb10.busco.txt: \
+    results/assembly/nanopore_pilon/polished.fasta \
+    data/busco/bacillales_odb10/dataset.cfg
+	mkdir -p results/evaluation/nanopore_pilon
+	PATH="/opt/busco/bin:$$PATH" /opt/busco/bin/busco \
+	    --in results/assembly/nanopore_pilon/polished.fasta \
+	    --out busco \
+	    --out_path results/evaluation/nanopore_pilon \
+	    --mode genome \
+	    --lineage_dataset data/busco/bacillales_odb10 \
+	    --cpu 2 \
+	    --offline \
+	    --force
+
+
+# Anotacao da montagem polida
+
+results/annotation/nanopore_pilon/nanopore_pilon.gff \
+results/annotation/nanopore_pilon/nanopore_pilon.faa \
+results/annotation/nanopore_pilon/nanopore_pilon.txt &: \
+    results/assembly/nanopore_pilon/polished.fasta
+	mkdir -p results/annotation
+	PATH="/opt/prokka/bin:$$PATH" /opt/prokka/bin/prokka \
+	    --outdir results/annotation/nanopore_pilon \
+	    --prefix nanopore_pilon \
+	    --locustag NPPILON \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus 2 \
+	    --force \
+	    "$<"
+
+
+# Resumo da montagem polida
+
+results/evaluation/nanopore_pilon/resumo.tsv: \
+    results/evaluation/nanopore_pilon/quast_reference/report.tsv \
+    results/evaluation/nanopore_pilon/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/nanopore_pilon/nanopore_pilon.gff \
+    scripts/resumo_nanopore_pilon.py
+	/opt/report/bin/python scripts/resumo_nanopore_pilon.py
+
+.PHONY: avaliar-nanopore-pilon
+
+avaliar-nanopore-pilon: \
+    results/evaluation/nanopore_pilon/resumo.tsv \
+    results/evaluation/nanopore_pilon/quast_reference/report.html
+
+all: avaliar-nanopore-pilon
