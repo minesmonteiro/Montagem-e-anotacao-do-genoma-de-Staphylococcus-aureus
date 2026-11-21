@@ -478,3 +478,24 @@ avaliar-nanopore-pilon: \
     results/evaluation/nanopore_pilon/quast_reference/report.html
 
 all: avaliar-nanopore-pilon
+
+# Montagem hibrida: Illumina e Nanopore
+
+results/assembly/hybrid/contigs.fasta: \
+    data/SRR13745244_1_clean.fastq.gz \
+    data/SRR13745244_2_clean.fastq.gz \
+    data/SRR13745250_min1000.fastq.gz
+	mkdir -p results/assembly
+	PATH="/opt/spades/bin:$$PATH" /opt/spades/bin/spades.py \
+	    --isolate \
+	    -1 data/SRR13745244_1_clean.fastq.gz \
+	    -2 data/SRR13745244_2_clean.fastq.gz \
+	    --nanopore data/SRR13745250_min1000.fastq.gz \
+	    -t 2 -m 4 \
+	    -o results/assembly/hybrid
+
+.PHONY: montar-hibrida
+
+montar-hibrida: results/assembly/hybrid/contigs.fasta
+
+all: results/assembly/hybrid/contigs.fasta
