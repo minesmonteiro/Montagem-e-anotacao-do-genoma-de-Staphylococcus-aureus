@@ -282,3 +282,130 @@ results/assembly/nanopore/assembly.fasta: \
 	    --out-dir results/assembly/nanopore \
 	    --genome-size 2.7m \
 	    --threads 2
+
+# QUAST Nanopore com referencia
+
+results/evaluation/nanopore/quast_reference/report.tsv \
+results/evaluation/nanopore/quast_reference/report.html &: \
+    results/assembly/nanopore/assembly.fasta \
+    data/reference/GCA_018093205.1.fasta
+	mkdir -p results/evaluation/nanopore/quast_reference
+	PATH="/opt/quast/bin:$$PATH" /opt/quast/bin/quast.py \
+	    results/assembly/nanopore/assembly.fasta \
+	    --reference data/reference/GCA_018093205.1.fasta \
+	    --threads 2 \
+	    --min-contig 0 \
+	    --labels Nanopore \
+	    --output-dir results/evaluation/nanopore/quast_reference
+
+
+# BUSCO Nanopore
+
+results/evaluation/nanopore/busco/short_summary.specific.bacillales_odb10.busco.txt: \
+    results/assembly/nanopore/assembly.fasta \
+    data/busco/bacillales_odb10/dataset.cfg
+	mkdir -p results/evaluation/nanopore
+	PATH="/opt/busco/bin:$$PATH" /opt/busco/bin/busco \
+	    --in results/assembly/nanopore/assembly.fasta \
+	    --out busco \
+	    --out_path results/evaluation/nanopore \
+	    --mode genome \
+	    --lineage_dataset data/busco/bacillales_odb10 \
+	    --cpu 2 \
+	    --offline \
+	    --force
+
+
+# Anotacao Nanopore com Prokka
+
+results/annotation/nanopore/nanopore.gff \
+results/annotation/nanopore/nanopore.faa \
+results/annotation/nanopore/nanopore.txt &: \
+    results/assembly/nanopore/assembly.fasta
+	mkdir -p results/annotation
+	PATH="/opt/prokka/bin:$$PATH" /opt/prokka/bin/prokka \
+	    --outdir results/annotation/nanopore \
+	    --prefix nanopore \
+	    --locustag NANOPORE \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus 2 \
+	    --force \
+	    "$<"
+
+
+# Tabela de resultados Nanopore
+
+results/evaluation/nanopore/resumo.tsv: \
+    results/evaluation/nanopore/quast_reference/report.tsv \
+    results/evaluation/nanopore/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/nanopore/nanopore.gff \
+    scripts/resumo_nanopore.py
+	/opt/report/bin/python scripts/resumo_nanopore.py
+
+.PHONY: avaliar-nanopore
+
+avaliar-nanopore: results/evaluation/nanopore/resumo.tsv \
+                  results/evaluation/nanopore/quast_reference/report.html
+
+all: avaliar-nanopore
+
+# Copia da montagem para preparar o alinhamento
+
+results/polishing/nanopore/draft.fasta: \
+    results/assembly/nanopore/assembly.fasta
+	mkdir -p results/polishing/nanopore
+	cp "$<" "$@"
+
+
+# Indice BWA-MEM2
+
+results/polishing/nanopore/index.ok: \
+    results/polishing/nanopore/draft.fasta
+	PATH="/opt/polishing/bin:$$PATH" /opt/polishing/bin/bwa-mem2 \
+	    index "$<"
+	touch "$@"
+
+
+# Alinhamento dos reads Illumina a montagem Nanopore
+
+results/polishing/nanopore/illumina.sorted.bam: \
+    results/polishing/nanopore/draft.fasta \
+    results/polishing/nanopore/index.ok \
+    data/SRR13745244_1_clean.fastq.gz \
+    data/SRR13745244_2_clean.fastq.gz
+	PATH="/opt/polishing/bin:$$PATH" /bin/bash -o pipefail -c '\
+	    bwa-mem2 mem -t 2 \
+	        results/polishing/nanopore/draft.fasta \
+	        data/SRR13745244_1_clean.fastq.gz \
+	        data/SRR13745244_2_clean.fastq.gz \
+	    | samtools sort -@ 2 -m 256M -o "$@.tmp" -'
+	mv "$@.tmp" "$@"
+
+results/polishing/nanopore/illumina.sorted.bam.bai: \
+    results/polishing/nanopore/illumina.sorted.bam
+	/opt/polishing/bin/samtools index "$<" "$@"
+
+
+# Polimento com Pilon
+
+results/assembly/nanopore_pilon/polished.fasta: \
+    results/polishing/nanopore/draft.fasta \
+    results/polishing/nanopore/illumina.sorted.bam \
+    results/polishing/nanopore/illumina.sorted.bam.bai
+	mkdir -p results/assembly/nanopore_pilon
+	PATH="/opt/polishing/bin:$$PATH" \
+	    _JAVA_OPTIONS="-Xmx4g" /opt/polishing/bin/pilon \
+	    --genome results/polishing/nanopore/draft.fasta \
+	    --frags results/polishing/nanopore/illumina.sorted.bam \
+	    --outdir results/assembly/nanopore_pilon \
+	    --output polished \
+	    --fix bases \
+	    --changes
+
+.PHONY: polir-nanopore
+
+polir-nanopore: results/assembly/nanopore_pilon/polished.fasta
+
+all: results/assembly/nanopore_pilon/polished.fasta
