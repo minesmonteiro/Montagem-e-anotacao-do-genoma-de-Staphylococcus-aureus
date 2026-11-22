@@ -1,0 +1,7 @@
+Parâmetro	Illumina-only	Nanopore-only	Hybrid	GCA_018093205.1
+Tamanho_Genoma_bp	2701969	2716464	2727429	2720880
+Num_Contigs	143	1	55	2
+N50_bp	68610	2716464	619906	2719347
+GC_percent	32.86	32.91	32.90	32.88
+BUSCO_Complete_percent	100.0	66.4	100.0	100.0
+Num_CDSs	2461	3458	2492	2493
