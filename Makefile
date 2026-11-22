@@ -630,3 +630,22 @@ resultados.tsv results/evaluation/comparacao_completa.tsv &: \
 tabela: resultados.tsv results/evaluation/comparacao_completa.tsv
 
 all: tabela
+
+deliverables/genome.fasta.gz deliverables/genome.gff.gz &: \
+    scripts/preparar_entrega.py \
+    results/assembly/nanopore_pilon/polished.fasta \
+    results/annotation/nanopore_pilon/nanopore_pilon.gff
+	/opt/report/bin/python scripts/preparar_entrega.py
+
+deliverables/resultados.tsv: resultados.tsv
+	mkdir -p deliverables
+	cp "$<" "$@"
+
+.PHONY: preparar-entrega
+
+preparar-entrega: \
+    deliverables/genome.fasta.gz \
+    deliverables/genome.gff.gz \
+    deliverables/resultados.tsv
+
+all: preparar-entrega
