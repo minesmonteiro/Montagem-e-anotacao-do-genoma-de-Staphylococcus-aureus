@@ -499,3 +499,58 @@ results/assembly/hybrid/contigs.fasta: \
 montar-hibrida: results/assembly/hybrid/contigs.fasta
 
 all: results/assembly/hybrid/contigs.fasta
+
+results/evaluation/hybrid/quast_reference/report.tsv \
+results/evaluation/hybrid/quast_reference/report.html &: \
+    results/assembly/hybrid/contigs.fasta \
+    data/reference/GCA_018093205.1.fasta
+	mkdir -p results/evaluation/hybrid/quast_reference
+	PATH="/opt/quast/bin:$$PATH" /opt/quast/bin/quast.py \
+	    "$<" \
+	    --reference data/reference/GCA_018093205.1.fasta \
+	    --threads 2 \
+	    --min-contig 0 \
+	    --labels Hybrid \
+	    --output-dir results/evaluation/hybrid/quast_reference
+
+results/evaluation/hybrid/busco/short_summary.specific.bacillales_odb10.busco.txt: \
+    results/assembly/hybrid/contigs.fasta \
+    data/busco/bacillales_odb10/dataset.cfg
+	mkdir -p results/evaluation/hybrid
+	PATH="/opt/busco/bin:$$PATH" /opt/busco/bin/busco \
+	    --in "$<" \
+	    --out busco \
+	    --out_path results/evaluation/hybrid \
+	    --mode genome \
+	    --lineage_dataset data/busco/bacillales_odb10 \
+	    --cpu 2 \
+	    --offline \
+	    --force
+
+results/annotation/hybrid/hybrid.gff \
+results/annotation/hybrid/hybrid.faa \
+results/annotation/hybrid/hybrid.txt &: \
+    results/assembly/hybrid/contigs.fasta
+	mkdir -p results/annotation
+	PATH="/opt/prokka/bin:$$PATH" /opt/prokka/bin/prokka \
+	    --outdir results/annotation/hybrid \
+	    --prefix hybrid \
+	    --locustag HYBRID \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus 2 \
+	    --force \
+	    "$<"
+
+.PHONY: avaliar-hibrida
+
+avaliar-hibrida: \
+    results/evaluation/hybrid/quast_reference/report.tsv \
+    results/evaluation/hybrid/quast_reference/report.html \
+    results/evaluation/hybrid/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/hybrid/hybrid.gff \
+    results/annotation/hybrid/hybrid.faa \
+    results/annotation/hybrid/hybrid.txt
+
+all: avaliar-hibrida
