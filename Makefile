@@ -649,3 +649,5 @@ preparar-entrega: \
     deliverables/resultados.tsv
 
 all: preparar-entrega
+
+include config/relatorio.mk
