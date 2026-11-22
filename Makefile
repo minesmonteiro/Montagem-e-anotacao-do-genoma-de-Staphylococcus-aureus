@@ -554,3 +554,54 @@ avaliar-hibrida: \
     results/annotation/hybrid/hybrid.txt
 
 all: avaliar-hibrida
+
+results/evaluation/reference/quast/report.tsv: \
+    data/reference/GCA_018093205.1.fasta
+	mkdir -p results/evaluation/reference/quast
+	PATH="/opt/quast/bin:$$PATH" /opt/quast/bin/quast.py \
+	    "$<" \
+	    --threads 2 \
+	    --min-contig 0 \
+	    --labels Reference \
+	    --output-dir results/evaluation/reference/quast
+
+results/evaluation/reference/busco/short_summary.specific.bacillales_odb10.busco.txt: \
+    data/reference/GCA_018093205.1.fasta \
+    data/busco/bacillales_odb10/dataset.cfg
+	mkdir -p results/evaluation/reference
+	PATH="/opt/busco/bin:$$PATH" /opt/busco/bin/busco \
+	    --in "$<" \
+	    --out busco \
+	    --out_path results/evaluation/reference \
+	    --mode genome \
+	    --lineage_dataset data/busco/bacillales_odb10 \
+	    --cpu 2 \
+	    --offline \
+	    --force
+
+results/annotation/reference/reference.gff \
+results/annotation/reference/reference.faa \
+results/annotation/reference/reference.txt &: \
+    data/reference/GCA_018093205.1.fasta
+	mkdir -p results/annotation
+	PATH="/opt/prokka/bin:$$PATH" /opt/prokka/bin/prokka \
+	    --outdir results/annotation/reference \
+	    --prefix reference \
+	    --locustag REF \
+	    --kingdom Bacteria \
+	    --genus Staphylococcus \
+	    --species aureus \
+	    --cpus 2 \
+	    --force \
+	    "$<"
+
+.PHONY: avaliar-referencia
+
+avaliar-referencia: \
+    results/evaluation/reference/quast/report.tsv \
+    results/evaluation/reference/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/reference/reference.gff \
+    results/annotation/reference/reference.faa \
+    results/annotation/reference/reference.txt
+
+all: avaliar-referencia
