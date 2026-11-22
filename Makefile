@@ -605,3 +605,28 @@ avaliar-referencia: \
     results/annotation/reference/reference.txt
 
 all: avaliar-referencia
+
+resultados.tsv results/evaluation/comparacao_completa.tsv &: \
+    scripts/resultados.py \
+    results/evaluation/illumina/quast_reference/report.tsv \
+    results/evaluation/nanopore/quast_reference/report.tsv \
+    results/evaluation/hybrid/quast_reference/report.tsv \
+    results/evaluation/reference/quast/report.tsv \
+    results/evaluation/nanopore_pilon/quast_reference/report.tsv \
+    results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/evaluation/nanopore/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/evaluation/hybrid/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/evaluation/reference/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/evaluation/nanopore_pilon/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/illumina/illumina.gff \
+    results/annotation/nanopore/nanopore.gff \
+    results/annotation/hybrid/hybrid.gff \
+    results/annotation/reference/reference.gff \
+    results/annotation/nanopore_pilon/nanopore_pilon.gff
+	/opt/report/bin/python scripts/resultados.py
+
+.PHONY: tabela
+
+tabela: resultados.tsv results/evaluation/comparacao_completa.tsv
+
+all: tabela
