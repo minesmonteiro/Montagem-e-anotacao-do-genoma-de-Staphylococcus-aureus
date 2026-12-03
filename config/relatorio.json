@@ -1,12 +1,6 @@
 {
   "autores": [
-    {
-      "nome": "Vera Kuzmik",
-      "nº": "202405360"
-    },
-    {
-      "nome": "Maria Inês Monteiro",
-      "nº": "202403759"
-    }
+    {"nome": "PÔR NOME DO ELEMENTO 1", "email": "PÔR EMAIL DO ELEMENTO 1"},
+    {"nome": "PÔR NOME DO ELEMENTO 2", "email": "PÔR EMAIL DO ELEMENTO 2"}
   ]
 }
