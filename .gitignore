@@ -10,3 +10,10 @@ results/
 
 # Container construido
 *.sif
+
+# Cache e ficheiros locais
+/busco_downloads/
+/relatorio_automatico.zip
+*Zone.Identifier
+__pycache__/
+.ipynb_checkpoints/

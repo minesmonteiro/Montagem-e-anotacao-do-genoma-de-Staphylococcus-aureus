@@ -7,7 +7,7 @@ include config/illumina_fastp.mk
         qc-nanopore filtrar-nanopore montar-nanopore
 
 all: results/qc/illumina/multiqc_report.html \
-     results/evaluation/illumina/resumo.tsv \
+     avaliar-illumina \
      results/evaluation/illumina/quast_reference/report.tsv \
      results/evaluation/illumina/quast_reference/report.html \
      results/qc/nanopore/raw/NanoStats.txt \
@@ -18,7 +18,10 @@ all: results/qc/illumina/multiqc_report.html \
 
 qc: results/qc/illumina/multiqc_report.html
 
-avaliar-illumina: results/evaluation/illumina/resumo.tsv
+avaliar-illumina: results/evaluation/illumina/quast_reference/report.tsv \
+    results/evaluation/illumina/quast_reference/report.html \
+    results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/illumina/illumina.gff
 
 comparar-illumina: results/evaluation/illumina/quast_reference/report.tsv \
                   results/evaluation/illumina/quast_reference/report.html
@@ -122,17 +125,6 @@ results/assembly/illumina/contigs.fasta: \
 	    -o results/assembly/illumina
 
 
-# QUAST Illumina sem referencia
-
-results/evaluation/illumina/quast/report.tsv: \
-    results/assembly/illumina/contigs.fasta
-	/opt/quast/bin/quast.py "$<" \
-	    --threads 2 \
-	    --min-contig 0 \
-	    --labels Illumina \
-	    --output-dir results/evaluation/illumina/quast
-
-
 # Base de dados BUSCO
 
 data/busco/bacillales_odb10/dataset.cfg:
@@ -180,16 +172,6 @@ results/annotation/illumina/illumina.txt &: \
 	    "$<"
 
 
-# Tabela de resultados Illumina
-
-results/evaluation/illumina/resumo.tsv: \
-    results/evaluation/illumina/quast/report.tsv \
-    results/evaluation/illumina/busco/short_summary.specific.bacillales_odb10.busco.txt \
-    results/annotation/illumina/illumina.gff \
-    scripts/resumo_illumina.py
-	/opt/report/bin/python scripts/resumo_illumina.py
-
-
 # Download da referencia
 
 data/reference/GCA_018093205.1.zip:
@@ -235,7 +217,10 @@ data/SRR13745250_1.fastq.gz:
 # NanoPlot dos reads Nanopore brutos
 
 results/qc/nanopore/raw/NanoStats.txt \
-results/qc/nanopore/raw/NanoPlot-report.html &: \
+results/qc/nanopore/raw/NanoPlot-report.html \
+results/qc/nanopore/raw/Non_weightedHistogramReadlength.html \
+results/qc/nanopore/raw/LengthvsQualityScatterPlot_dot.html \
+results/qc/nanopore/raw/Yield_By_Length.html &: \
     data/SRR13745250_1.fastq.gz
 	mkdir -p results/qc/nanopore/raw
 	PATH="/opt/nanopore/bin:$$PATH" /opt/nanopore/bin/NanoPlot \
@@ -260,7 +245,10 @@ data/SRR13745250_min1000.fastq.gz: data/SRR13745250_1.fastq.gz
 # NanoPlot dos reads Nanopore filtrados
 
 results/qc/nanopore/filtered/NanoStats.txt \
-results/qc/nanopore/filtered/NanoPlot-report.html &: \
+results/qc/nanopore/filtered/NanoPlot-report.html \
+results/qc/nanopore/filtered/Non_weightedHistogramReadlength.html \
+results/qc/nanopore/filtered/LengthvsQualityScatterPlot_dot.html \
+results/qc/nanopore/filtered/Yield_By_Length.html &: \
     data/SRR13745250_min1000.fastq.gz
 	mkdir -p results/qc/nanopore/filtered
 	PATH="/opt/nanopore/bin:$$PATH" /opt/nanopore/bin/NanoPlot \
@@ -335,19 +323,12 @@ results/annotation/nanopore/nanopore.txt &: \
 	    "$<"
 
 
-# Tabela de resultados Nanopore
-
-results/evaluation/nanopore/resumo.tsv: \
-    results/evaluation/nanopore/quast_reference/report.tsv \
-    results/evaluation/nanopore/busco/short_summary.specific.bacillales_odb10.busco.txt \
-    results/annotation/nanopore/nanopore.gff \
-    scripts/resumo_nanopore.py
-	/opt/report/bin/python scripts/resumo_nanopore.py
-
 .PHONY: avaliar-nanopore
 
-avaliar-nanopore: results/evaluation/nanopore/resumo.tsv \
-                  results/evaluation/nanopore/quast_reference/report.html
+avaliar-nanopore: results/evaluation/nanopore/quast_reference/report.tsv \
+    results/evaluation/nanopore/quast_reference/report.html \
+    results/evaluation/nanopore/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/nanopore/nanopore.gff
 
 all: avaliar-nanopore
 
@@ -462,20 +443,12 @@ results/annotation/nanopore_pilon/nanopore_pilon.txt &: \
 	    "$<"
 
 
-# Resumo da montagem polida
-
-results/evaluation/nanopore_pilon/resumo.tsv: \
-    results/evaluation/nanopore_pilon/quast_reference/report.tsv \
-    results/evaluation/nanopore_pilon/busco/short_summary.specific.bacillales_odb10.busco.txt \
-    results/annotation/nanopore_pilon/nanopore_pilon.gff \
-    scripts/resumo_nanopore_pilon.py
-	/opt/report/bin/python scripts/resumo_nanopore_pilon.py
-
 .PHONY: avaliar-nanopore-pilon
 
-avaliar-nanopore-pilon: \
-    results/evaluation/nanopore_pilon/resumo.tsv \
-    results/evaluation/nanopore_pilon/quast_reference/report.html
+avaliar-nanopore-pilon: results/evaluation/nanopore_pilon/quast_reference/report.tsv \
+    results/evaluation/nanopore_pilon/quast_reference/report.html \
+    results/evaluation/nanopore_pilon/busco/short_summary.specific.bacillales_odb10.busco.txt \
+    results/annotation/nanopore_pilon/nanopore_pilon.gff
 
 all: avaliar-nanopore-pilon
 
@@ -650,4 +623,20 @@ preparar-entrega: \
 
 all: preparar-entrega
 
-include config/relatorio.mk
+# Relatorio final
+
+deliverables/relatorio.pdf: report/relatorio.ipynb \
+    config/illumina_fastp.mk workflow.def resultados.tsv \
+    results/evaluation/comparacao_completa.tsv \
+    results/qc/illumina/fastp.json \
+    results/qc/illumina/SRR13745244_1_clean_fastqc.html \
+    results/qc/illumina/SRR13745244_2_clean_fastqc.html \
+    results/qc/illumina/SRR13745244_1_fastqc.html \
+    results/qc/illumina/SRR13745244_2_fastqc.html \
+    $(foreach stage,raw filtered,$(addprefix results/qc/nanopore/$(stage)/,Non_weightedHistogramReadlength.html LengthvsQualityScatterPlot_dot.html Yield_By_Length.html)) \
+    $(foreach sample,illumina nanopore hybrid nanopore_pilon,results/evaluation/$(sample)/quast_reference/report.tsv)
+	/opt/report/bin/python -c 'import json; n=json.load(open("report/relatorio.ipynb")); [exec(compile("".join(c["source"]), "report/relatorio.ipynb", "exec"), globals()) for c in n["cells"] if c["cell_type"] == "code"]'
+
+.PHONY: relatorio
+relatorio: deliverables/relatorio.pdf
+all: relatorio
